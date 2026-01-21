@@ -1,0 +1,59 @@
+services:
+  n8n:
+    image: n8nio/n8n
+    container_name: n8n-main
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_PORT=5678
+      - N8N_RUNNERS_ENABLED=true
+      - N8N_RUNNERS_MODE=external
+      - N8N_RUNNERS_BROKER_LISTEN_ADDRESS=0.0.0.0
+      - N8N_RUNNERS_AUTH_TOKEN=your-secret-here
+      - N8N_NATIVE_PYTHON_RUNNER=true
+      - NODE_ENV=production
+      - NODES_EXCLUDE=[]
+      - N8N_RESTRICT_FILE_ACCESS_TO="/workdir"
+      - GENERIC_TIMEZONE=${GENERIC_TIMEZONE}
+      - TZ=${GENERIC_TIMEZONE}
+    volumes:
+      - .n8n:/home/node/.n8n
+      - C:/workdir:/workdir
+
+  task-runners:
+    image: n8nio/runners
+    container_name: n8n-runners
+    restart: unless-stopped
+    environment:
+      - N8N_RUNNERS_TASK_BROKER_URI=http://n8n-main:5679
+      - N8N_RUNNERS_AUTH_TOKEN=your-secret-here
+    depends_on:
+      - n8n
+
+  worker-service:
+    image: worker
+    container_name: worker
+    restart: unless-stopped
+    volumes:
+      - C:/workdir:/workdir
+    
+  whisper-service:
+    image: onerahmet/openai-whisper-asr-webservice:latest
+    container_name: whisper
+    restart: unless-stopped
+    environment:
+      - ASR_ENGINE=faster_whisper
+#      - ASR_MODEL=large-v3
+      - ASR_MODEL=small.en
+    volumes:
+      - cache:/root/.cache
+ 
+  tts-service:
+    image: travisvn/openai-edge-tts:latest
+    container_name: tts
+    restart: unless-stopped
+
+volumes:
+   cache:
+ 
